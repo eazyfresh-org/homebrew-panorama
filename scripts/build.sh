@@ -21,6 +21,14 @@ else
 fi
 plutil -lint -s Info.plist
 cp Info.plist "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# SIGN_IDENTITY="Developer ID Application: …" : signature Apple, que macOS reconnaît d'une version à l'autre
+# (les autorisations Accessibilité et Enregistrement de l'écran sont gardées). Sinon, signature ad hoc.
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  codesign --verify --strict "$APP"
+else
+  codesign --force --sign - "$APP"
+fi
 "$APP/Contents/MacOS/Panorama" --selftest
 echo "Compilation et tests OK : $APP"

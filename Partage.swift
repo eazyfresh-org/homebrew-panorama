@@ -91,6 +91,8 @@ final class Sharing: NSObject, SCStreamDelegate, NSWindowDelegate {
     var screen: () -> NSScreen? = { NSScreen.main }
     var zones: () -> [CGRect] = { [] }
     var changed: () -> Void = {}
+    /// Identifiants des apps jamais partagées, même quand elles passent dans une zone partagée.
+    var excludedApps: () -> Set<String> = { [] }
 
     static let windowTitle = "Panorama — " + tr("partage", "share")
 
@@ -192,6 +194,7 @@ final class Sharing: NSObject, SCStreamDelegate, NSWindowDelegate {
         let screenFrame = screen.frame
         let tiles = view.tiles
         let current = generation
+        let excluded = excludedApps()
         SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { content, error in
             DispatchQueue.main.async {
                 guard current == self.generation else { return }
@@ -199,9 +202,13 @@ final class Sharing: NSObject, SCStreamDelegate, NSWindowDelegate {
                     NSLog("Panorama : écran introuvable pour la capture (\(error?.localizedDescription ?? "?"))")
                     return
                 }
-                // Panorama s'exclut de la capture : pas de fenêtre de partage dans le partage, ni de cadres.
-                let me = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
-                let filter = SCContentFilter(display: display, excludingApplications: me, exceptingWindows: [])
+                // Panorama s'exclut de la capture (pas de fenêtre de partage dans le partage, ni de cadres),
+                // avec les apps que l'utilisateur ne veut jamais montrer.
+                let hidden = excluded
+                let skipped = content.applications.filter {
+                    $0.processID == ProcessInfo.processInfo.processIdentifier || hidden.contains($0.bundleIdentifier)
+                }
+                let filter = SCContentFilter(display: display, excludingApplications: skipped, exceptingWindows: [])
                 for (rect, tile) in zip(rects, tiles) {
                     self.capture(captureRect(rect, screenFrame: screenFrame), scale: scale, filter: filter, into: tile)
                 }

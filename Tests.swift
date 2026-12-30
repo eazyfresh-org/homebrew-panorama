@@ -45,6 +45,13 @@ func selfTest() -> Bool {
     check(kept == CGSize(width: 1280, height: 720), "fenêtre de partage, même surface")
     check(keepingArea(CGSize(width: 10, height: 10), aspect: CGSize(width: 16, height: 9)) == CGSize(width: 640, height: 360), "surface minimale")
     check(zoneList([2, 0]) == "1 + 3", "liste des zones")
+    let three = wide?.zones(in: area) ?? []
+    let frames = [CGRect(x: 3900, y: 100, width: 900, height: 900), CGRect(x: 100, y: 0, width: 1000, height: 1400),
+                  CGRect(x: 9000, y: 0, width: 10, height: 10)]
+    check(zonesOf(frames, in: three) == [0, 2], "zones des fenêtres d'un espace de travail")
+    let workspace = Workspace(name: "Réunion", layout: "25,50,25", apps: ["com.microsoft.teams2": [0], "com.apple.Safari": [1, 2]])
+    let decoded = (try? JSONEncoder().encode([workspace])).flatMap { try? JSONDecoder().decode([Workspace].self, from: $0) }
+    check(decoded == [workspace], "espace de travail enregistré")
     check(HotKeys.digitKeys.count == 10 && Set(HotKeys.digitKeys).count == 10, "touches des raccourcis")
 
     if failures.isEmpty {
