@@ -3,6 +3,14 @@
 Les numéros suivent [SemVer](https://semver.org/lang/fr/). Chaque version est décrite en français, puis en anglais.
 Version numbers follow [SemVer](https://semver.org/). Each version is described in French, then in English.
 
+## 0.3.0
+
+- **Mises à jour** : comme Jauge Conso, Panorama regarde une fois par jour s'il existe une nouvelle version et te prévient par une notification. Un clic sur la notification, ou « Mettre à jour vers la x.y.z… » en haut du menu, l'installe avec Homebrew, puis Panorama se rouvre. Désactivable dans Options.
+
+*English*
+
+- **Updates**: like Jauge Conso, Panorama checks once a day for a new version and tells you with a notification. Clicking it, or "Update to x.y.z…" at the top of the menu, installs it with Homebrew, then Panorama reopens. Can be turned off in Options.
+
 ## 0.2.0
 
 - **Espaces de travail** : « Enregistrer la place des fenêtres… » retient la zone de chaque fenêtre ouverte (par exemple « Réunion » : Teams à gauche, le navigateur au centre). ⌃⌥⌘1…9, ou le menu Espaces de travail, remet tout en place, disposition comprise.

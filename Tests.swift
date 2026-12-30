@@ -45,6 +45,10 @@ func selfTest() -> Bool {
     check(kept == CGSize(width: 1280, height: 720), "fenêtre de partage, même surface")
     check(keepingArea(CGSize(width: 10, height: 10), aspect: CGSize(width: 16, height: 9)) == CGSize(width: 640, height: 360), "surface minimale")
     check(zoneList([2, 0]) == "1 + 3", "liste des zones")
+    check(isNewer("1.10.0", than: "1.9") && isNewer("0.3.0", than: "0.2.0") && !isNewer("1.1", than: "1.1.0")
+          && !isNewer("1.0.9", than: "1.1.0") && isNewer("0.1.0", than: "dev"), "comparaison de versions")
+    check(cleanVersion("v1.2.0") == "1.2.0" && cleanVersion("0.3") == "0.3" && cleanVersion("v1.2; rm") == nil
+          && cleanVersion("1..2") == nil && cleanVersion("v1.2.3.4") == nil, "lecture du numéro de version")
     let three = wide?.zones(in: area) ?? []
     let windowFrames = [CGRect(x: 3900, y: 100, width: 900, height: 900), CGRect(x: 100, y: 0, width: 1000, height: 1400),
                   CGRect(x: 9000, y: 0, width: 10, height: 10)]
