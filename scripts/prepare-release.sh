@@ -23,5 +23,7 @@ else
 fi
 SHA=$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)
 scripts/set-version.sh "$V" "$SHA" >&2
+# Au premier tag, la formule n'existe pas encore dans le dépôt : on l'ajoute avant le commit.
+git add Formula/panorama.rb
 git commit -q -m "Formule $V" -- Formula/panorama.rb
 echo "$ARCHIVE"

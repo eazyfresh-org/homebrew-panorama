@@ -10,5 +10,6 @@ perl -pi -e "s{(CFBundle(?:ShortVersionString|Version)</key><string>)[^<]*}{\${1
 [ -z "$SHA" ] && exit 0
 [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "Empreinte SHA-256 attendue"; exit 1; }
 # La formule n'est régénérée qu'ici : entre deux versions, elle correspond toujours au dernier tag.
+mkdir -p Formula
 sed -e "s/@VERSION@/$V/g" -e "s/@SHA256@/$SHA/" packaging/panorama.rb > Formula/panorama.rb
 scripts/check-version.sh "$V"
