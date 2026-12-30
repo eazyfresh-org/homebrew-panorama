@@ -127,13 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let count = layout.zoneCount
-        if updater.updating {
-            let item = NSMenuItem(title: tr("Mise à jour en cours…", "Updating…"), action: nil, keyEquivalent: "")
-            item.isEnabled = false
+        if let item = updateItem() {
             menu.addItem(item)
-            menu.addItem(.separator())
-        } else if let version = updater.available {
-            menu.addItem(ActionItem(tr("Mettre à jour vers la \(version)…", "Update to \(version)…")) { [self] in updater.showUpdate() })
             menu.addItem(.separator())
         }
         let digits = (1...9).map(String.init)
@@ -180,6 +175,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(ActionItem(tr("Quitter Panorama", "Quit Panorama") + "  (\(appVersion))", key: "q", modifiers: .command) {
             NSApp.terminate(nil)
         })
+    }
+
+    /// En haut du menu : la mise à jour disponible, ou en cours.
+    private func updateItem() -> NSMenuItem? {
+        if updater.updating {
+            let item = NSMenuItem(title: tr("Mise à jour en cours…", "Updating…"), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            return item
+        }
+        guard let version = updater.available else { return nil }
+        return ActionItem(tr("Mettre à jour vers la \(version)…", "Update to \(version)…")) { [self] in updater.showUpdate() }
     }
 
     private func layoutsMenu() -> NSMenu {

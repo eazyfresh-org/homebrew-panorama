@@ -60,7 +60,7 @@ func runShell(_ command: String, timeout seconds: Double) throws -> String {
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     timeout.cancel()
-    return String(decoding: data, as: UTF8.self)
+    return String(bytes: data, encoding: .utf8) ?? ""
 }
 
 /// Installe la dernière version avec Homebrew. Rend nil si elle est prête, sinon la fin de la sortie.
@@ -105,7 +105,8 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
 }
 
 /// Vérifie une fois par jour s'il y a une nouvelle version, prévient par une notification, et installe en un clic.
-final class Updater {
+/// Ses réponses réseau reviennent toujours sur le fil principal avant de toucher à son état.
+final class Updater: @unchecked Sendable {
     private let presenter = NotificationPresenter()
     private var timer: Timer?
     private(set) var updating = false
