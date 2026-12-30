@@ -3,6 +3,22 @@
 Les numéros suivent [SemVer](https://semver.org/lang/fr/). Chaque version est décrite en français, puis en anglais.
 Version numbers follow [SemVer](https://semver.org/). Each version is described in French, then in English.
 
+## 0.2.0
+
+- **Espaces de travail** : « Enregistrer la place des fenêtres… » retient la zone de chaque fenêtre ouverte (par exemple « Réunion » : Teams à gauche, le navigateur au centre). ⌃⌥⌘1…9, ou le menu Espaces de travail, remet tout en place, disposition comprise.
+- **Apps jamais partagées** : dans Options, coche les apps à ne jamais montrer (Messages, un gestionnaire de mots de passe…). Elles n'apparaissent pas dans le partage, même dans une zone partagée.
+- **Marge entre les fenêtres** : aucune, 8 ou 16 points, dans Options.
+- **Icône** de l'app.
+- **Signature Apple possible** : avec un certificat Developer ID (`scripts/setup-signing.sh`), la CI signe l'app et macOS garde ses autorisations d'une version à l'autre.
+
+*English*
+
+- **Workspaces**: "Save window positions…" remembers the zone of each open window (for example "Meeting": Teams on the left, the browser in the middle). ⌃⌥⌘1…9, or the Workspaces menu, puts everything back, layout included.
+- **Never shared apps**: in Options, check the apps that must never show (Messages, a password manager…). They don't appear in the share, even in a shared zone.
+- **Gap between windows**: none, 8 or 16 points, in Options.
+- App **icon**.
+- **Apple signature available**: with a Developer ID certificate (`scripts/setup-signing.sh`), CI signs the app and macOS keeps its permissions from one version to the next.
+
 ## 0.1.0
 
 - **Zones de fenêtres** pour écran ultra-large : six dispositions (centre large 25/50/25, trois ou quatre colonnes, côtés coupés en deux…) ou une disposition personnalisée (« 20,60,20 », « 25:2,50,25:2 »).

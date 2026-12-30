@@ -30,10 +30,11 @@ final class ActionItem: NSMenuItem {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let overlays = Overlays()
-    private let placer = Placer()
-    private let snapper = DragSnapper()
-    private lazy var sharing = Sharing(selected: Set(store.array(forKey: "sharedZones") as? [Int] ?? [1]))
+    let overlays = Overlays()
+    let placer = Placer()
+    let snapper = DragSnapper()
+    let workspaces = Workspaces()
+    lazy var sharing = Sharing(selected: Set(store.array(forKey: "sharedZones") as? [Int] ?? [1]))
 
     var layoutSpec: String {
         get { store.string(forKey: "layout") ?? presetLayouts[0].spec }
@@ -46,6 +47,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return layout.zones(in: screen.visibleFrame)
     }
 
+    /// Les zones où vont les fenêtres : celles de la disposition, moins la marge choisie entre deux fenêtres.
+    func placementZones() -> [CGRect] {
+        guard let screen = panoramaScreen() else { return [] }
+        return layout.zones(in: screen.visibleFrame.insetBy(dx: gap / 2, dy: gap / 2), gap: gap)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         store.register(defaults: ["borders": true, "dragSnap": true])
         if let button = statusItem.button {
@@ -56,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
-        placer.zones = { [self] in zones() }
+        placer.zones = { [self] in placementZones() }
         placer.onMissingPermission = { [self] in accessibilityAlert() }
         snapper.zones = { [self] in zones() }
         snapper.highlight = { [self] index in
@@ -68,6 +75,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sharing.screen = { panoramaScreen() }
         sharing.zones = { [self] in zones() }
         sharing.changed = { [self] in sharingChanged() }
+        sharing.excludedApps = { [self] in excludedApps }
+        // Une app jamais partagée qui s'ouvre pendant le partage : la capture repart pour l'exclure aussi.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil,
+                                                          queue: .main) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let self, sharing.isOpen, let id = app?.bundleIdentifier, excludedApps.contains(id) else { return }
+            sharing.restart()
+        }
 
         HotKeys.shared.place = { [self] index in
             placer.place(inZone: index)
@@ -78,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             sharing.toggle(index)
         }
         HotKeys.shared.toggleWindow = { [self] in sharing.toggleWindow() }
+        HotKeys.shared.restore = { [self] index in restoreWorkspace(index) }
         HotKeys.shared.register()
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
@@ -88,13 +104,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func layoutChanged() {
+    func layoutChanged() {
         overlays.showZones(zones(), duration: 1.2)
         if sharing.isOpen { sharing.restart() }
         sharingChanged()
     }
 
-    private func sharingChanged() {
+    func sharingChanged() {
         store.set(Array(sharing.selected).sorted(), forKey: "sharedZones")
         let all = zones()
         overlays.showBorders(sharing.isOpen && store.bool(forKey: "borders") ? sharing.activeZones.map { all[$0] } : [])
@@ -113,6 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layoutItem.submenu = layoutsMenu()
         menu.addItem(layoutItem)
         menu.addItem(ActionItem(tr("Afficher les zones", "Show zones")) { [self] in overlays.showZones(zones(), duration: 2) })
+        let workspacesItem = NSMenuItem(title: tr("Espaces de travail", "Workspaces"), action: nil, keyEquivalent: "")
+        workspacesItem.submenu = workspacesMenu()
+        menu.addItem(workspacesItem)
 
         menu.addItem(.separator())
         menu.addItem(header(tr("Placer la fenêtre active", "Move the active window")))
@@ -176,6 +195,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             store.set(!store.bool(forKey: "dragSnap"), forKey: "dragSnap")
             snapper.start(store.bool(forKey: "dragSnap"))
         })
+        let gapItem = NSMenuItem(title: tr("Marge entre les fenêtres", "Gap between windows"), action: nil, keyEquivalent: "")
+        gapItem.submenu = gapMenu()
+        options.addItem(gapItem)
+        let hiddenItem = NSMenuItem(title: tr("Apps jamais partagées", "Never shared apps"), action: nil, keyEquivalent: "")
+        hiddenItem.submenu = excludedAppsMenu()
+        options.addItem(hiddenItem)
         options.addItem(ActionItem(tr("Ouvrir au démarrage du Mac", "Open at login"), checked: SMAppService.mainApp.status == .enabled) {
             do {
                 if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
@@ -218,7 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if Layout(spec) != nil { layoutSpec = spec } else { NSSound.beep(); askCustomLayout() }
     }
 
-    private func accessibilityAlert() {
+    func accessibilityAlert() {
         let alert = NSAlert()
         alert.messageText = tr("Autorise Panorama à déplacer les fenêtres", "Allow Panorama to move windows")
         alert.informativeText = tr(
@@ -259,6 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ⇧ en glissant une fenêtre : les zones s'affichent, relâche pour la placer.
             ⌃⌥⇧1…9 : ajoute ou retire une zone du partage.
             ⌃⌥0 : ouvre ou ferme la fenêtre de partage.
+            ⌃⌥⌘1…9 : remet un espace de travail (menu Espaces de travail).
 
             Dans Teams, partage la fenêtre « \(Sharing.windowTitle) » : elle montre seulement les zones choisies, côte à côte. \
             Tu peux changer de zones sans relancer le partage.
@@ -267,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ⇧ while dragging a window: zones show up, release to snap it.
             ⌃⌥⇧1…9: adds or removes a zone from the share.
             ⌃⌥0: opens or closes the share window.
+            ⌃⌥⌘1…9: restores a workspace (Workspaces menu).
 
             In Teams, share the “\(Sharing.windowTitle)” window: it shows only the chosen zones, side by side. \
             You can change zones without restarting the share.

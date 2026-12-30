@@ -4,7 +4,7 @@ import Foundation
 // MARK: - Raccourcis globaux
 
 /// ⌃⌥1…9 place la fenêtre active dans une zone, ⌃⌥⇧1…9 ajoute ou retire la zone du partage,
-/// ⌃⌥0 ouvre ou ferme le partage. Carbon : aucune autorisation n'est nécessaire.
+/// ⌃⌥0 ouvre ou ferme le partage, ⌃⌥⌘1…9 remet un espace de travail. Carbon : aucune autorisation n'est nécessaire.
 final class HotKeys {
     static let shared = HotKeys()
     /// Codes des touches 1 à 9 puis 0 sur un clavier Mac (les mêmes en AZERTY : ce sont des positions).
@@ -15,6 +15,7 @@ final class HotKeys {
     var place: (Int) -> Void = { _ in }
     var toggleShare: (Int) -> Void = { _ in }
     var toggleWindow: () -> Void = {}
+    var restore: (Int) -> Void = { _ in }
 
     func register() {
         unregister()
@@ -30,6 +31,7 @@ final class HotKeys {
         for (i, key) in HotKeys.digitKeys.prefix(9).enumerated() {
             add(key, base, id: UInt32(i + 1))
             add(key, base | UInt32(shiftKey), id: UInt32(101 + i))
+            add(key, base | UInt32(cmdKey), id: UInt32(301 + i))
         }
         add(HotKeys.digitKeys[9], base, id: 200)
     }
@@ -53,6 +55,7 @@ final class HotKeys {
         case 1...9: place(Int(id) - 1)
         case 101...109: toggleShare(Int(id) - 101)
         case 200: toggleWindow()
+        case 301...309: restore(Int(id) - 301)
         default: break
         }
     }

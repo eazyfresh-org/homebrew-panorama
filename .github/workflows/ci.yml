@@ -89,6 +89,31 @@ jobs:
           fetch-depth: 0
           # Seule cette clé peut pousser sur main et créer un tag. Voir scripts/setup-release.sh.
           ssh-key: ${{ secrets.RELEASE_KEY }}
+      # Signature Apple (Developer ID), si le certificat est dans l'environnement release : macOS garde alors
+      # les autorisations de Panorama d'une version à l'autre. Sans lui, l'app est signée ad hoc. Voir scripts/setup-signing.sh.
+      - name: Importer le certificat Developer ID
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then
+            echo "::notice::Pas de certificat Developer ID : signature ad hoc."
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signature.keychain-db"
+          password=$(openssl rand -hex 16)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/certificat.p12"
+          security import "$RUNNER_TEMP/certificat.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/certificat.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -n 1)
+          [ -n "$identity" ] || { echo "::error::Aucune identité « Developer ID Application » dans le certificat."; exit 1; }
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "::notice::Signature avec $identity"
       - name: Publier la nouvelle version
         env:
           GH_TOKEN: ${{ github.token }}
