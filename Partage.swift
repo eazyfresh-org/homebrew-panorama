@@ -241,8 +241,10 @@ final class Sharing: NSObject, SCStreamDelegate, NSWindowDelegate {
         let alert = NSAlert()
         alert.messageText = tr("Autorise l'enregistrement de l'écran", "Allow screen recording")
         alert.informativeText = tr(
-            "Pour partager des zones, Panorama doit filmer l'écran. Active Panorama dans Réglages Système > Confidentialité et sécurité > Enregistrement de l'écran, puis relance Panorama.",
-            "To share zones, Panorama needs to record the screen. Turn on Panorama in System Settings > Privacy & Security > Screen Recording, then relaunch Panorama.")
+            "Pour partager des zones, Panorama doit filmer l'écran. "
+                + "Active Panorama dans Réglages Système > Confidentialité et sécurité > Enregistrement de l'écran, puis relance Panorama.",
+            "To share zones, Panorama needs to record the screen. "
+                + "Turn on Panorama in System Settings > Privacy & Security > Screen Recording, then relaunch Panorama.")
         alert.addButton(withTitle: tr("Ouvrir les Réglages", "Open Settings"))
         alert.addButton(withTitle: tr("Plus tard", "Later"))
         NSApp.activate(ignoringOtherApps: true)

@@ -23,18 +23,17 @@ enum Windows {
 
     /// Position (coin en haut à gauche, coordonnées de l'accessibilité) et taille de la fenêtre.
     static func frame(of window: AXUIElement) -> CGRect? {
-        guard let origin: CGPoint = read(window, kAXPositionAttribute, .cgPoint, CGPoint.zero),
-              let size: CGSize = read(window, kAXSizeAttribute, .cgSize, CGSize.zero) else { return nil }
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let position = value(window, kAXPositionAttribute), AXValueGetValue(position, .cgPoint, &origin),
+              let dimension = value(window, kAXSizeAttribute), AXValueGetValue(dimension, .cgSize, &size) else { return nil }
         return CGRect(origin: origin, size: size)
     }
 
-    private static func read<T>(_ window: AXUIElement, _ attribute: String, _ type: AXValueType, _ empty: T) -> T? {
+    private static func value(_ window: AXUIElement, _ attribute: String) -> AXValue? {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(window, attribute as CFString, &value) == .success,
               let raw = value, CFGetTypeID(raw) == AXValueGetTypeID() else { return nil }
-        var out = empty
-        // swiftlint:disable:next force_cast
-        return AXValueGetValue(raw as! AXValue, type, &out) ? out : nil
+        return (raw as! AXValue) // swiftlint:disable:this force_cast
     }
 
     /// Met la fenêtre dans le rectangle donné (coordonnées d'AppKit).
@@ -57,7 +56,12 @@ enum Windows {
 
 /// Envoie la fenêtre active dans une zone. Deux zones de suite en moins de 1,5 s : la fenêtre s'étale de l'une à l'autre.
 final class Placer {
-    private var last: (zone: Int, window: AXUIElement, at: Date)?
+    private struct Last {
+        let zone: Int
+        let window: AXUIElement
+        let at: Date
+    }
+    private var last: Last?
     var zones: () -> [CGRect] = { [] }
     var onMissingPermission: () -> Void = {}
 
@@ -70,7 +74,7 @@ final class Placer {
            CFEqual(previous.window, window), all.indices.contains(previous.zone) {
             target = spanned(from: previous.zone, to: index, in: all)
         }
-        last = (index, window, now)
+        last = Last(zone: index, window: window, at: now)
         Windows.move(window, to: target)
     }
 

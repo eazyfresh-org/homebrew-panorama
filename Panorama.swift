@@ -109,18 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let count = layout.zoneCount
         let digits = (1...9).map(String.init)
 
-        let layouts = NSMenu()
-        for preset in presetLayouts {
-            layouts.addItem(ActionItem(tr(preset.fr, preset.en) + "  (\(preset.spec))", checked: layoutSpec == preset.spec) { [self] in
-                layoutSpec = preset.spec
-            })
-        }
-        layouts.addItem(.separator())
-        let custom = !presetLayouts.contains { $0.spec == layoutSpec }
-        layouts.addItem(ActionItem(custom ? tr("Personnalisée (\(layoutSpec))…", "Custom (\(layoutSpec))…") : tr("Personnalisée…", "Custom…"),
-                                   checked: custom) { [self] in askCustomLayout() })
         let layoutItem = NSMenuItem(title: tr("Disposition", "Layout"), action: nil, keyEquivalent: "")
-        layoutItem.submenu = layouts
+        layoutItem.submenu = layoutsMenu()
         menu.addItem(layoutItem)
         menu.addItem(ActionItem(tr("Afficher les zones", "Show zones")) { [self] in overlays.showZones(zones(), duration: 2) })
 
@@ -152,6 +142,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let optionsItem = NSMenuItem(title: tr("Options", "Options"), action: nil, keyEquivalent: "")
+        optionsItem.submenu = optionsMenu()
+        menu.addItem(optionsItem)
+        menu.addItem(ActionItem(tr("Quitter Panorama", "Quit Panorama") + "  (\(appVersion))", key: "q", modifiers: .command) {
+            NSApp.terminate(nil)
+        })
+    }
+
+    private func layoutsMenu() -> NSMenu {
+        let layouts = NSMenu()
+        for preset in presetLayouts {
+            layouts.addItem(ActionItem(tr(preset.fr, preset.en) + "  (\(preset.spec))", checked: layoutSpec == preset.spec) { [self] in
+                layoutSpec = preset.spec
+            })
+        }
+        layouts.addItem(.separator())
+        let custom = !presetLayouts.contains { $0.spec == layoutSpec }
+        layouts.addItem(ActionItem(custom ? tr("Personnalisée (\(layoutSpec))…", "Custom (\(layoutSpec))…") : tr("Personnalisée…", "Custom…"),
+                                   checked: custom) { [self] in askCustomLayout() })
+        return layouts
+    }
+
+    private func optionsMenu() -> NSMenu {
         let options = NSMenu()
         options.addItem(ActionItem(tr("Cadre autour des zones partagées", "Border around shared zones"),
                                    checked: store.bool(forKey: "borders")) { [self] in
@@ -173,12 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         options.addItem(.separator())
         options.addItem(ActionItem(tr("Autorisations…", "Permissions…")) { [self] in permissionsAlert() })
         options.addItem(ActionItem(tr("Aide et raccourcis…", "Help and shortcuts…")) { [self] in welcome() })
-        let optionsItem = NSMenuItem(title: tr("Options", "Options"), action: nil, keyEquivalent: "")
-        optionsItem.submenu = options
-        menu.addItem(optionsItem)
-        menu.addItem(ActionItem(tr("Quitter Panorama", "Quit Panorama") + "  (\(appVersion))", key: "q", modifiers: .command) {
-            NSApp.terminate(nil)
-        })
+        return options
     }
 
     private func header(_ title: String) -> NSMenuItem {
@@ -194,8 +202,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let alert = NSAlert()
         alert.messageText = tr("Disposition personnalisée", "Custom layout")
         alert.informativeText = tr(
-            "Largeur de chaque colonne en %, de gauche à droite. « :2 » coupe une colonne en deux lignes.\nExemples : 20,60,20 · 25:2,50,25:2 · 40,30,30 (9 zones au plus).",
-            "Width of each column in %, left to right. “:2” splits a column into two rows.\nExamples: 20,60,20 · 25:2,50,25:2 · 40,30,30 (9 zones at most).")
+            "Largeur de chaque colonne en %, de gauche à droite. « :2 » coupe une colonne en deux lignes.\n"
+                + "Exemples : 20,60,20 · 25:2,50,25:2 · 40,30,30 (9 zones au plus).",
+            "Width of each column in %, left to right. “:2” splits a column into two rows.\n"
+                + "Examples: 20,60,20 · 25:2,50,25:2 · 40,30,30 (9 zones at most).")
         let field = NSTextField(string: layoutSpec)
         field.frame = CGRect(x: 0, y: 0, width: 280, height: 24)
         alert.accessoryView = field
@@ -212,7 +222,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let alert = NSAlert()
         alert.messageText = tr("Autorise Panorama à déplacer les fenêtres", "Allow Panorama to move windows")
         alert.informativeText = tr(
-            "Active Panorama dans Réglages Système > Confidentialité et sécurité > Accessibilité. Après une mise à jour, retire Panorama de la liste puis ajoute-le à nouveau.",
+            "Active Panorama dans Réglages Système > Confidentialité et sécurité > Accessibilité. "
+                + "Après une mise à jour, retire Panorama de la liste puis ajoute-le à nouveau.",
             "Turn on Panorama in System Settings > Privacy & Security > Accessibility. After an update, remove Panorama from the list and add it again.")
         alert.addButton(withTitle: tr("Ouvrir les Réglages", "Open Settings"))
         alert.addButton(withTitle: tr("Plus tard", "Later"))
@@ -249,14 +260,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ⌃⌥⇧1…9 : ajoute ou retire une zone du partage.
             ⌃⌥0 : ouvre ou ferme la fenêtre de partage.
 
-            Dans Teams, partage la fenêtre « \(Sharing.windowTitle) » : elle montre seulement les zones choisies, côte à côte. Tu peux changer de zones sans relancer le partage.
+            Dans Teams, partage la fenêtre « \(Sharing.windowTitle) » : elle montre seulement les zones choisies, côte à côte. \
+            Tu peux changer de zones sans relancer le partage.
             """, """
             ⌃⌥1…9: moves the active window to zone 1 to 9. Two zones in a row: the window spans both.
             ⇧ while dragging a window: zones show up, release to snap it.
             ⌃⌥⇧1…9: adds or removes a zone from the share.
             ⌃⌥0: opens or closes the share window.
 
-            In Teams, share the “\(Sharing.windowTitle)” window: it shows only the chosen zones, side by side. You can change zones without restarting the share.
+            In Teams, share the “\(Sharing.windowTitle)” window: it shows only the chosen zones, side by side. \
+            You can change zones without restarting the share.
             """)
         alert.addButton(withTitle: "OK")
         NSApp.activate(ignoringOtherApps: true)

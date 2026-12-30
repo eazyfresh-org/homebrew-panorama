@@ -59,13 +59,19 @@ struct Layout: Equatable {
 }
 
 /// Dispositions proposées dans le menu. La dernière choisie est gardée, comme une disposition personnalisée.
-let presetLayouts: [(spec: String, fr: String, en: String)] = [
-    ("25,50,25", "Centre large", "Wide center"),
-    ("33.3,33.4,33.3", "Trois colonnes", "Three columns"),
-    ("25,25,25,25", "Quatre colonnes", "Four columns"),
-    ("50,50", "Deux moitiés", "Two halves"),
-    ("25:2,50,25:2", "Centre large, côtés en deux", "Wide center, split sides"),
-    ("30,40,30", "Centre moyen", "Medium center")
+struct Preset {
+    let spec: String
+    let fr: String
+    let en: String
+}
+
+let presetLayouts: [Preset] = [
+    Preset(spec: "25,50,25", fr: "Centre large", en: "Wide center"),
+    Preset(spec: "33.3,33.4,33.3", fr: "Trois colonnes", en: "Three columns"),
+    Preset(spec: "25,25,25,25", fr: "Quatre colonnes", en: "Four columns"),
+    Preset(spec: "50,50", fr: "Deux moitiés", en: "Two halves"),
+    Preset(spec: "25:2,50,25:2", fr: "Centre large, côtés en deux", en: "Wide center, split sides"),
+    Preset(spec: "30,40,30", fr: "Centre moyen", en: "Medium center")
 ]
 
 /// Le rectangle qui contient tous ceux donnés (pour une fenêtre étalée sur plusieurs zones).
