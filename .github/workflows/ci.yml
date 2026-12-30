@@ -28,6 +28,12 @@ jobs:
           else
             echo "::warning::Command Line Tools absents de cette machine : vérification sautée."
           fi
+      # L'app jointe aux releases est universelle (Mac Apple et Intel) : on vérifie qu'elle se compile.
+      - name: Compiler l'app universelle
+        run: |
+          ARCHS="arm64 x86_64" scripts/build.sh
+          lipo -archs "build/Panorama.app/Contents/MacOS/Panorama" | grep -q x86_64
+          scripts/build.sh
       - name: SwiftLint
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
@@ -46,6 +52,20 @@ jobs:
             packaging/panorama.rb > "$tap/panorama.rb"
           brew install local/test/panorama
           brew test local/test/panorama
+      - name: Vérifier que l'app sait se remplacer elle-même
+        run: |
+          panorama
+          sleep 5
+          pkill -x Panorama
+          sleep 2
+          open "$HOME/Applications/Panorama.app" --args --relaunch
+          for _ in $(seq 20); do
+            sleep 2
+            args=$(ps -axo command | grep '[P]anorama.app/Contents/MacOS' || true)
+            echo "${args:-app fermée}"
+            case "$args" in *--relaunch*|"") ;; *) echo "L'app s'est remplacée."; exit 0 ;; esac
+          done
+          echo "L'app ne s'est pas rouverte"; exit 1
 
   lint:
     runs-on: ubuntu-latest

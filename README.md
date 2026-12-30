@@ -49,7 +49,7 @@ macOS demande deux autorisations, dans Réglages Système > Confidentialité et 
 
 Sans signature Apple, macOS voit chaque mise à jour comme une nouvelle app et redemande ces autorisations (retire Panorama de la liste, puis ajoute-le à nouveau). Une fois le certificat Developer ID installé (voir *Publier*), les versions publiées sont signées et les autorisations restent.
 
-Mettre à jour : `brew upgrade panorama && panorama`. Désinstaller : `panorama --uninstall`, puis `brew uninstall panorama`.
+Mettre à jour : Panorama vérifie chaque jour s'il y a une nouvelle version, te prévient par une notification et l'installe en un clic (menu, « Mettre à jour vers… »). À la main : `brew upgrade panorama && panorama`. Désinstaller : `panorama --uninstall`, puis `brew uninstall panorama`.
 
 ## Développer
 
@@ -66,6 +66,7 @@ Le code est en Swift, sans Xcode ni SwiftUI (Homebrew compile avec les Command L
 - `Partage.swift` : capture des zones et fenêtre de partage ;
 - `Calques.swift` : aperçu des zones et cadres ;
 - `Espaces.swift` et `Options.swift` : espaces de travail, marge, apps jamais partagées ;
+- `MisesAJour.swift` : vérification et installation des mises à jour ;
 - `Panorama.swift` : menu et démarrage ; `Tests.swift` : `--selftest`.
 
 **Publier** : ajoute une section `## x.y.z` en tête de `CHANGELOG.md` et fusionne dans main. La CI crée le tag, la release (app universelle jointe) et la formule `Formula/panorama.rb`. Avant la première publication, lance une fois `scripts/setup-release.sh` (clé de publication et protections de main).

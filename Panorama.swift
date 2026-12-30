@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let placer = Placer()
     let snapper = DragSnapper()
     let workspaces = Workspaces()
+    let updater = Updater()
     lazy var sharing = Sharing(selected: Set(store.array(forKey: "sharedZones") as? [Int] ?? [1]))
 
     var layoutSpec: String {
@@ -54,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        store.register(defaults: ["borders": true, "dragSnap": true])
+        store.register(defaults: ["borders": true, "dragSnap": true, "checkUpdates": true])
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "Panorama")
             button.toolTip = "Panorama"
@@ -98,6 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
                                                queue: .main) { [weak self] _ in self?.layoutChanged() }
+        updater.start()
+        // Utilisé par la CI pour vérifier que l'app sait se remplacer elle-même.
+        if CommandLine.arguments.contains("--relaunch") { try? relaunch() }
         if !store.bool(forKey: "welcomed") {
             store.set(true, forKey: "welcomed")
             welcome()
@@ -123,6 +127,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let count = layout.zoneCount
+        if updater.updating {
+            let item = NSMenuItem(title: tr("Mise à jour en cours…", "Updating…"), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+            menu.addItem(.separator())
+        } else if let version = updater.available {
+            menu.addItem(ActionItem(tr("Mettre à jour vers la \(version)…", "Update to \(version)…")) { [self] in updater.showUpdate() })
+            menu.addItem(.separator())
+        }
         let digits = (1...9).map(String.init)
 
         let layoutItem = NSMenuItem(title: tr("Disposition", "Layout"), action: nil, keyEquivalent: "")
@@ -207,6 +220,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } catch {
                 SMAppService.openSystemSettingsLoginItems()
             }
+        })
+        options.addItem(ActionItem(tr("Vérifier les mises à jour chaque jour", "Check for updates daily"), checked: updater.enabled) { [self] in
+            updater.enabled.toggle()
         })
         options.addItem(.separator())
         options.addItem(ActionItem(tr("Autorisations…", "Permissions…")) { [self] in permissionsAlert() })
