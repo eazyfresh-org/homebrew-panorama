@@ -1,0 +1,7 @@
+{
+  "nom": "panorama",
+  "description": "App Mac : zones de fenêtres et partage de zones dans Teams pour écran ultra-large (Homebrew)",
+  "type": "app",
+  "statut": "en construction",
+  "vault": "Projets/panorama"
+}
