@@ -2,8 +2,8 @@ class Panorama < Formula
   desc "Window zones and zone sharing for ultrawide displays"
   homepage "https://github.com/eazyfresh-org/homebrew-panorama"
   # Archive jointe à la release : GitHub compte ses téléchargements (onglet Releases).
-  url "https://github.com/eazyfresh-org/homebrew-panorama/releases/download/v0.2.0/panorama-0.2.0.tar.gz"
-  sha256 "4aa8f74301229e260ebebe2168e4a1febeb4dc45aae07b4b6d6d3f8218219587"
+  url "https://github.com/eazyfresh-org/homebrew-panorama/releases/download/v0.3.0/panorama-0.3.0.tar.gz"
+  sha256 "140e68e306fec05dda833cf513e5d207431db94daebd61fe88bfdac1651caed3"
   license "MIT"
 
   depends_on macos: :ventura
