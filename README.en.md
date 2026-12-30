@@ -1,6 +1,6 @@
 # Panorama
 
-[Français](README.md)
+[Français](README.md) · Website: **[panorama.ilyanalouani.com](https://panorama.ilyanalouani.com/en/)**
 
 For ultrawide displays (49", 32:9) on a Mac: snap windows into zones, and share in Teams **only** the zones you pick, instead of an unreadable 5120-pixel strip.
 

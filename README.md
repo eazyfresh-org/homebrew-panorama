@@ -2,7 +2,7 @@
 
 # Panorama
 
-[English](README.en.md)
+[English](README.en.md) · Site : **[panorama.ilyanalouani.com](https://panorama.ilyanalouani.com)**
 
 Pour les écrans ultra-larges (49 pouces, 32:9) sur Mac : range les fenêtres dans des zones, et partage dans Teams **seulement** les zones que tu choisis, au lieu d'une bande illisible de 5120 pixels.
 
